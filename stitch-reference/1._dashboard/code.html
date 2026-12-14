@@ -1,0 +1,694 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — BroadcastOps</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#111827',
+        'on-primary': '#FFFFFF',
+        'secondary': '#334155',
+        'on-secondary': '#FFFFFF',
+        'accent': '#2563EB',
+        'on-accent': '#FFFFFF',
+        'accent-hover': '#1D4ED8',
+        'accent-surface': '#EFF6FF',
+        'on-accent-surface': '#1E40AF',
+        'background': '#F8FAFC',
+        'on-background': '#111827',
+        'surface': '#FFFFFF',
+        'on-surface': '#111827',
+        'surface-muted': '#F1F5F9',
+        'on-surface-muted': '#475569',
+        'surface-subtle': '#F8FAFC',
+        'on-surface-subtle': '#64748B',
+        'border': '#E2E8F0',
+        'border-strong': '#CBD5E1',
+        'sidebar': '#111827',
+        'on-sidebar': '#F8FAFC',
+        'sidebar-muted': '#94A3B8',
+        'sidebar-hover': '#1E293B',
+        'sidebar-border': '#1F2937',
+        'success': '#12883E',
+        'success-surface': '#DCFCE7',
+        'on-success-surface': '#166534',
+        'warning': '#A56A07',
+        'warning-surface': '#FEF3C7',
+        'on-warning-surface': '#92400E',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-surface': '#FEE2E2',
+        'on-danger-surface': '#991B1B',
+        'info-surface': '#E0F2FE',
+        'on-info-surface': '#075985',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] flex bg-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobile-sidebar-backdrop" class="fixed inset-0 bg-primary/50 z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- Left Sidebar Navigation -->
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-sidebar text-on-sidebar border-r border-sidebar-border flex flex-col justify-between min-h-[1024px] transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col flex-1 overflow-y-auto">
+        <!-- Brand Logo -->
+        <div class="h-16 px-5 flex items-center justify-between border-b border-sidebar-border shrink-0">
+          <a href="../dashboard/Dashboard.html" class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded bg-accent text-on-accent">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">sensors</span>
+            </span>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-md text-on-sidebar leading-tight" data-design-text-token="title-md">BroadcastOps</span>
+              <span class="font-label text-label-sm text-sidebar-muted leading-none" data-design-text-token="label-sm">Sky Production</span>
+            </div>
+          </a>
+          <button type="button" class="lg:hidden text-sidebar-muted hover:text-on-sidebar p-1" onclick="toggleMobileSidebar(false)" aria-label="Close navigation">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <!-- Navigation Groups -->
+        <nav class="p-3 space-y-5 flex-1" aria-label="Main navigation">
+          <div>
+            <p class="px-3 mb-1.5 font-label text-label-sm text-sidebar-muted uppercase tracking-wider" data-design-text-token="label-sm">Overview</p>
+            <ul class="space-y-0.5">
+              <li>
+                <a href="../dashboard/Dashboard.html" class="flex items-center gap-3 px-3 py-2 rounded bg-accent text-on-accent font-label text-label-lg" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">dashboard</span>
+                  <span>Dashboard</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="px-3 mb-1.5 font-label text-label-sm text-sidebar-muted uppercase tracking-wider" data-design-text-token="label-sm">Sales &amp; Projects</p>
+            <ul class="space-y-0.5">
+              <li>
+                <a href="../enquiries/Enquiries.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">contact_mail</span>
+                  <span>Enquiries</span>
+                </a>
+              </li>
+              <li>
+                <a href="../tournaments/TournamentManagement.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">emoji_events</span>
+                  <span>Tournaments</span>
+                </a>
+              </li>
+              <li>
+                <a href="../requirements-planner/TechnicalRequirementsPlanner.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">checklist_rtl</span>
+                  <span>Requirements Planner</span>
+                </a>
+              </li>
+              <li>
+                <a href="../project-execution/ProjectExecution.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">engineering</span>
+                  <span>Project Execution</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="px-3 mb-1.5 font-label text-label-sm text-sidebar-muted uppercase tracking-wider" data-design-text-token="label-sm">Resources</p>
+            <ul class="space-y-0.5">
+              <li>
+                <a href="../equipment-inventory/EquipmentInventory.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">videocam</span>
+                  <span>Equipment &amp; Inventory</span>
+                </a>
+              </li>
+              <li>
+                <a href="../vendors-team/VendorsAndTeam.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">groups</span>
+                  <span>Vendors &amp; Team</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="px-3 mb-1.5 font-label text-label-sm text-sidebar-muted uppercase tracking-wider" data-design-text-token="label-sm">Finance</p>
+            <ul class="space-y-0.5">
+              <li>
+                <a href="../budget-estimation/BudgetEstimation.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">calculate</span>
+                  <span>Budget Estimation</span>
+                </a>
+              </li>
+              <li>
+                <a href="../quotations/QuotationManagement.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">request_quote</span>
+                  <span>Quotations</span>
+                </a>
+              </li>
+              <li>
+                <a href="../invoices/InvoiceManagement.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">receipt_long</span>
+                  <span>Invoices</span>
+                </a>
+              </li>
+              <li>
+                <a href="../payments/PaymentManagement.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">payments</span>
+                  <span>Payments</span>
+                </a>
+              </li>
+              <li>
+                <a href="../pending-payments/PendingPayments.html" class="flex items-center justify-between gap-2 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-[19px]" aria-hidden="true">pending_actions</span>
+                    <span>Pending Payments</span>
+                  </span>
+                  <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-danger text-on-danger font-label text-label-sm tabular-nums" data-design-text-token="label-sm">4</span>
+                </a>
+              </li>
+              <li>
+                <a href="../reports-analytics/ReportsAndAnalytics.html" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">bar_chart</span>
+                  <span>Reports &amp; Analytics</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div>
+            <p class="px-3 mb-1.5 font-label text-label-sm text-sidebar-muted uppercase tracking-wider" data-design-text-token="label-sm">System</p>
+            <ul class="space-y-0.5">
+              <li>
+                <a href="#settings" class="flex items-center gap-3 px-3 py-2 rounded text-sidebar-muted hover:bg-sidebar-hover hover:text-on-sidebar font-label text-label-lg transition-colors duration-state-change" data-design-text-token="label-lg">
+                  <span class="material-symbols-outlined text-[19px]" aria-hidden="true">settings</span>
+                  <span>Settings</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <!-- User Profile at Bottom -->
+      <div class="p-3 border-t border-sidebar-border shrink-0">
+        <div class="flex items-center gap-3 px-2 py-2 rounded hover:bg-sidebar-hover transition-colors duration-state-change">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-accent text-on-accent font-title text-title-sm shrink-0" data-design-text-token="title-sm">RP</span>
+          <div class="min-w-0 flex-1">
+            <p class="font-title text-title-sm text-on-sidebar truncate" data-design-text-token="title-sm">Rajesh Patel</p>
+            <p class="font-body text-body-sm text-sidebar-muted truncate" data-design-text-token="body-sm">Owner / Admin</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Top Navigation Bar -->
+      <header class="h-16 bg-surface border-b border-border px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" class="lg:hidden p-2 rounded border border-border text-on-surface hover:bg-surface-muted" onclick="toggleMobileSidebar(true)" aria-label="Open navigation">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <div class="flex flex-col min-w-0">
+            <nav aria-label="Breadcrumb" class="hidden sm:flex items-center gap-1.5 text-body-sm text-on-surface-subtle">
+              <span data-design-text-token="body-sm">BroadcastOps</span>
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
+              <span class="text-on-surface font-medium" data-design-text-token="body-sm">Dashboard</span>
+            </nav>
+            <h1 class="font-headline text-headline-md text-on-surface truncate" data-design-text-token="headline-md">Business Overview</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="hidden md:flex relative items-center w-64">
+            <span class="material-symbols-outlined text-[18px] text-on-surface-subtle absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+            <input type="search" placeholder="Search tournaments, invoices..." class="w-full pl-9 pr-3 py-1.5 rounded border border-border bg-surface-subtle text-body-sm text-on-surface placeholder:text-on-surface-subtle focus:border-accent focus:bg-surface focus:ring-1 focus:ring-accent focus:outline-none">
+          </div>
+
+          <button type="button" aria-label="Notifications" class="relative inline-flex items-center justify-center w-9 h-9 rounded bg-surface text-on-surface-muted border border-border hover:bg-surface-muted hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-danger" aria-hidden="true"></span>
+          </button>
+
+          <a href="../create-tournament/CreateTournament.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded bg-accent text-on-accent hover:bg-accent-hover transition-colors duration-state-change shadow-sm">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg hidden sm:inline" data-design-text-token="label-lg">Create Tournament</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Page Body -->
+      <main class="flex-1 p-4 lg:p-6 space-y-6 max-w-[1440px] w-full mx-auto">
+        <!-- Quick Action Bar -->
+        <section aria-label="Quick Actions" class="flex flex-wrap items-center justify-between gap-3 bg-surface border border-border rounded-md px-4 py-3 shadow-sm">
+          <div class="flex items-center gap-2">
+            <span class="font-label text-label-md text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-md">Quick Actions</span>
+            <span class="text-body-sm text-on-surface-subtle hidden sm:inline" data-design-text-token="body-sm">• FY 2026–27 Operations</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="../create-tournament/CreateTournament.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-accent-surface text-on-accent-surface hover:bg-accent hover:text-on-accent font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">emoji_events</span>
+              <span>Create Tournament</span>
+            </a>
+            <a href="../enquiries/Enquiries.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface border border-border text-on-surface hover:bg-surface-muted font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">person_add</span>
+              <span>Add Enquiry</span>
+            </a>
+            <a href="../quotations/QuotationManagement.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface border border-border text-on-surface hover:bg-surface-muted font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">request_quote</span>
+              <span>Create Quotation</span>
+            </a>
+            <a href="../invoices/InvoiceManagement.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface border border-border text-on-surface hover:bg-surface-muted font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">receipt_long</span>
+              <span>Generate Invoice</span>
+            </a>
+            <a href="../payments/PaymentManagement.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface border border-border text-on-surface hover:bg-surface-muted font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">payments</span>
+              <span>Record Payment</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Top 6 KPI Cards -->
+        <section aria-label="Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-stretch">
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-md p-4 shadow-sm flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Total Tournaments</span>
+              <span class="material-symbols-outlined text-[18px] text-accent" aria-hidden="true">emoji_events</span>
+            </div>
+            <div>
+              <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">24</p>
+              <p class="text-body-sm text-on-surface-subtle mt-0.5" data-design-text-token="body-sm">FY 2026–27 season</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-md p-4 shadow-sm flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Active Tournaments</span>
+              <span class="material-symbols-outlined text-[18px] text-accent" aria-hidden="true">live_tv</span>
+            </div>
+            <div>
+              <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">5</p>
+              <p class="text-body-sm text-accent mt-0.5" data-design-text-token="body-sm">2 live this week</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-md p-4 shadow-sm flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Total Revenue</span>
+              <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">account_balance</span>
+            </div>
+            <div>
+              <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">₹42,80,000</p>
+              <p class="text-body-sm text-success mt-0.5 tabular-nums" data-design-text-token="body-sm">+18.4% vs last Qtr</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-md p-4 shadow-sm flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Total Expenses</span>
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">receipt</span>
+            </div>
+            <div>
+              <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">₹28,45,000</p>
+              <p class="text-body-sm text-on-surface-subtle mt-0.5 tabular-nums" data-design-text-token="body-sm">66.5% of revenue</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-md p-4 shadow-sm flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Pending Payments</span>
+              <span class="material-symbols-outlined text-[18px] text-danger" aria-hidden="true">pending_actions</span>
+            </div>
+            <div>
+              <p class="font-headline text-headline-lg text-danger tabular-nums" data-design-text-token="headline-lg">₹6,40,000</p>
+              <p class="text-body-sm text-danger mt-0.5 tabular-nums" data-design-text-token="body-sm">₹2,15,000 overdue</p>
+            </div>
+          </article>
+
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded-md p-4 shadow-sm flex flex-col justify-between gap-2 h-full">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-surface-muted" data-design-text-token="label-md">Actual Profit</span>
+              <span class="material-symbols-outlined text-[18px] text-success" aria-hidden="true">trending_up</span>
+            </div>
+            <div>
+              <p class="font-headline text-headline-lg text-success tabular-nums" data-design-text-token="headline-lg">₹14,35,000</p>
+              <p class="text-body-sm text-on-surface-subtle mt-0.5 tabular-nums" data-design-text-token="body-sm">33.5% net margin</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- Charts Row: Revenue vs Expenses + Payment Collection Status -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          <!-- Revenue vs Expenses Chart (2 cols) -->
+          <div class="lg:col-span-2 bg-surface border border-border rounded-md p-5 shadow-sm flex flex-col justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Revenue vs Actual Expenses (INR)</h2>
+                <p class="text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">Recognized project revenue compared to actual production costs</p>
+              </div>
+              <div class="flex items-center gap-4 text-label-md">
+                <span class="inline-flex items-center gap-1.5 text-on-surface-muted" data-design-text-token="label-md">
+                  <span class="w-2.5 h-2.5 rounded-sm bg-accent" aria-hidden="true"></span> Revenue
+                </span>
+                <span class="inline-flex items-center gap-1.5 text-on-surface-muted" data-design-text-token="label-md">
+                  <span class="w-2.5 h-2.5 rounded-sm bg-secondary" aria-hidden="true"></span> Expenses
+                </span>
+              </div>
+            </div>
+
+            <!-- Clean Bar Chart Visualization -->
+            <div class="grid grid-cols-6 gap-3 items-end h-52 pt-4 border-b border-border pb-2">
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <div class="flex items-end gap-1.5 w-full justify-center h-40">
+                  <div class="w-4 sm:w-5 bg-accent rounded-t" style="height: 55%" title="Jul Revenue: ₹5,20,000"></div>
+                  <div class="w-4 sm:w-5 bg-secondary rounded-t" style="height: 38%" title="Jul Expenses: ₹3,60,000"></div>
+                </div>
+                <span class="font-label text-label-md text-on-surface-subtle" data-design-text-token="label-md">Jul</span>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <div class="flex items-end gap-1.5 w-full justify-center h-40">
+                  <div class="w-4 sm:w-5 bg-accent rounded-t" style="height: 68%" title="Aug Revenue: ₹6,40,000"></div>
+                  <div class="w-4 sm:w-5 bg-secondary rounded-t" style="height: 46%" title="Aug Expenses: ₹4,35,000"></div>
+                </div>
+                <span class="font-label text-label-md text-on-surface-subtle" data-design-text-token="label-md">Aug</span>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <div class="flex items-end gap-1.5 w-full justify-center h-40">
+                  <div class="w-4 sm:w-5 bg-accent rounded-t" style="height: 62%" title="Sep Revenue: ₹5,80,000"></div>
+                  <div class="w-4 sm:w-5 bg-secondary rounded-t" style="height: 42%" title="Sep Expenses: ₹3,95,000"></div>
+                </div>
+                <span class="font-label text-label-md text-on-surface-subtle" data-design-text-token="label-md">Sep</span>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <div class="flex items-end gap-1.5 w-full justify-center h-40">
+                  <div class="w-4 sm:w-5 bg-accent rounded-t" style="height: 84%" title="Oct Revenue: ₹7,90,000"></div>
+                  <div class="w-4 sm:w-5 bg-secondary rounded-t" style="height: 56%" title="Oct Expenses: ₹5,25,000"></div>
+                </div>
+                <span class="font-label text-label-md text-on-surface-subtle" data-design-text-token="label-md">Oct</span>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <div class="flex items-end gap-1.5 w-full justify-center h-40">
+                  <div class="w-4 sm:w-5 bg-accent rounded-t" style="height: 76%" title="Nov Revenue: ₹7,15,000"></div>
+                  <div class="w-4 sm:w-5 bg-secondary rounded-t" style="height: 51%" title="Nov Expenses: ₹4,80,000"></div>
+                </div>
+                <span class="font-label text-label-md text-on-surface-subtle" data-design-text-token="label-md">Nov</span>
+              </div>
+              <div class="flex flex-col items-center gap-2 h-full justify-end">
+                <div class="flex items-end gap-1.5 w-full justify-center h-40">
+                  <div class="w-4 sm:w-5 bg-accent rounded-t" style="height: 96%" title="Dec Revenue: ₹10,35,000"></div>
+                  <div class="w-4 sm:w-5 bg-secondary rounded-t" style="height: 64%" title="Dec Expenses: ₹6,50,000"></div>
+                </div>
+                <span class="font-label text-label-md text-on-surface-subtle" data-design-text-token="label-md">Dec</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 text-body-sm text-on-surface-muted">
+              <span data-design-text-token="body-sm">Peak Month: Dec 2026 (₹10,35,000)</span>
+              <a href="../reports-analytics/ReportsAndAnalytics.html" class="text-accent hover:underline font-label text-label-md" data-design-text-token="label-md">Open Financial Reports →</a>
+            </div>
+          </div>
+
+          <!-- Payment Collection Status + Monthly Overview -->
+          <div class="bg-surface border border-border rounded-md p-5 shadow-sm flex flex-col justify-between gap-5">
+            <div>
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Payment Collection Status</h2>
+              <p class="text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">Total invoiced: ₹42,80,000</p>
+            </div>
+
+            <div class="space-y-4">
+              <div>
+                <div class="flex items-center justify-between text-body-sm mb-1.5">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Collected (85.0%)</span>
+                  <span class="font-title text-title-sm text-success tabular-nums" data-design-text-token="title-sm">₹36,40,000</span>
+                </div>
+                <div class="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden">
+                  <div class="h-full bg-success rounded-full" style="width: 85%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-body-sm mb-1.5">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Due / Partial (10.0%)</span>
+                  <span class="font-title text-title-sm text-warning tabular-nums" data-design-text-token="title-sm">₹4,25,000</span>
+                </div>
+                <div class="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden">
+                  <div class="h-full bg-warning rounded-full" style="width: 10%"></div>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between text-body-sm mb-1.5">
+                  <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Overdue (5.0%)</span>
+                  <span class="font-title text-title-sm text-danger tabular-nums" data-design-text-token="title-sm">₹2,15,000</span>
+                </div>
+                <div class="w-full h-2.5 bg-surface-muted rounded-full overflow-hidden">
+                  <div class="h-full bg-danger rounded-full" style="width: 5%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-border pt-4">
+              <p class="font-label text-label-md text-on-surface-muted mb-2" data-design-text-token="label-md">Monthly Tournaments by Sport</p>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-surface-subtle border border-border rounded p-2">
+                  <p class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">11</p>
+                  <p class="text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">Cricket</p>
+                </div>
+                <div class="bg-surface-subtle border border-border rounded p-2">
+                  <p class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">8</p>
+                  <p class="text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">Box Cricket</p>
+                </div>
+                <div class="bg-surface-subtle border border-border rounded p-2">
+                  <p class="font-title text-title-md text-on-surface tabular-nums" data-design-text-token="title-md">5</p>
+                  <p class="text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">Pickleball</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Recent Tournaments Table & Overdue Invoice Alerts -->
+        <section class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+          <!-- Recent Tournaments Table (2 cols) -->
+          <div class="xl:col-span-2 bg-surface border border-border rounded-md shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Recent &amp; Active Tournaments</h2>
+                <p class="text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">Live financial and execution status across current events</p>
+              </div>
+              <a href="../tournaments/TournamentManagement.html" class="font-label text-label-md text-accent hover:underline" data-design-text-token="label-md">View All →</a>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-surface-subtle border-b border-border">
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-muted uppercase tracking-wider"><span data-design-text-token="label-md">Tournament</span></th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-muted uppercase tracking-wider"><span data-design-text-token="label-md">Dates</span></th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-muted uppercase tracking-wider text-right"><span data-design-text-token="label-md">Project Value</span></th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-muted uppercase tracking-wider text-right"><span data-design-text-token="label-md">Outstanding</span></th>
+                    <th scope="col" class="px-4 py-3 font-label text-label-md text-on-surface-muted uppercase tracking-wider"><span data-design-text-token="label-md">Status</span></th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border">
+                  <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                    <td class="px-4 py-3.5">
+                      <a href="../tournament-detail/TournamentDetail.html" class="font-title text-title-sm text-on-surface hover:text-accent block" data-design-text-token="title-sm">Ahmedabad Premier Box Cricket League</a>
+                      <span class="font-mono text-mono-sm text-on-surface-subtle" data-design-text-token="mono-sm">TRN-2026-014 • Box Cricket</span>
+                    </td>
+                    <td class="px-4 py-3.5 text-body-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="body-sm">12–16 Dec 2026</td>
+                    <td class="px-4 py-3.5 text-right font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">₹2,75,000</td>
+                    <td class="px-4 py-3.5 text-right font-title text-title-sm text-danger tabular-nums" data-design-text-token="title-sm">₹1,25,000</td>
+                    <td class="px-4 py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-accent-surface text-on-accent-surface font-label text-label-md" data-design-text-token="label-md">In Progress</span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                    <td class="px-4 py-3.5">
+                      <a href="../tournament-detail/TournamentDetail.html" class="font-title text-title-sm text-on-surface hover:text-accent block" data-design-text-token="title-sm">Gujarat Corporate Cricket Championship</a>
+                      <span class="font-mono text-mono-sm text-on-surface-subtle" data-design-text-token="mono-sm">TRN-2026-015 • Cricket</span>
+                    </td>
+                    <td class="px-4 py-3.5 text-body-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="body-sm">20–24 Dec 2026</td>
+                    <td class="px-4 py-3.5 text-right font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">₹5,20,000</td>
+                    <td class="px-4 py-3.5 text-right font-title text-title-sm text-warning tabular-nums" data-design-text-token="title-sm">₹2,60,000</td>
+                    <td class="px-4 py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-info-surface text-on-info-surface font-label text-label-md" data-design-text-token="label-md">Confirmed</span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                    <td class="px-4 py-3.5">
+                      <a href="../tournament-detail/TournamentDetail.html" class="font-title text-title-sm text-on-surface hover:text-accent block" data-design-text-token="title-sm">Western India Pickleball Open</a>
+                      <span class="font-mono text-mono-sm text-on-surface-subtle" data-design-text-token="mono-sm">TRN-2026-016 • Pickleball</span>
+                    </td>
+                    <td class="px-4 py-3.5 text-body-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="body-sm">18–20 Dec 2026</td>
+                    <td class="px-4 py-3.5 text-right font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">₹2,10,000</td>
+                    <td class="px-4 py-3.5 text-right font-title text-title-sm text-on-surface-muted tabular-nums" data-design-text-token="title-sm">₹2,10,000</td>
+                    <td class="px-4 py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-warning-surface text-on-warning-surface font-label text-label-md" data-design-text-token="label-md">Quotation</span>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-surface-subtle transition-colors duration-state-change">
+                    <td class="px-4 py-3.5">
+                      <a href="../tournament-detail/TournamentDetail.html" class="font-title text-title-sm text-on-surface hover:text-accent block" data-design-text-token="title-sm">City Champions Cricket Cup</a>
+                      <span class="font-mono text-mono-sm text-on-surface-subtle" data-design-text-token="mono-sm">TRN-2026-012 • Cricket</span>
+                    </td>
+                    <td class="px-4 py-3.5 text-body-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="body-sm">01–05 Dec 2026</td>
+                    <td class="px-4 py-3.5 text-right font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">₹3,50,000</td>
+                    <td class="px-4 py-3.5 text-right font-title text-title-sm text-success tabular-nums" data-design-text-token="title-sm">₹0</td>
+                    <td class="px-4 py-3.5">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-surface text-on-success-surface font-label text-label-md" data-design-text-token="label-md">Completed</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Overdue Invoice Alerts & Recent Activity -->
+          <div class="space-y-6">
+            <div class="bg-surface border border-border rounded-md p-5 shadow-sm space-y-4">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Overdue Invoice Alerts</h2>
+                <a href="../pending-payments/PendingPayments.html" class="font-label text-label-md text-accent hover:underline" data-design-text-token="label-md">View All (4)</a>
+              </div>
+
+              <div class="space-y-3">
+                <div class="p-3 rounded border border-border bg-danger-surface flex items-start justify-between gap-3">
+                  <div>
+                    <p class="font-title text-title-sm text-on-danger-surface" data-design-text-token="title-sm">Patel Sports Ventures</p>
+                    <p class="text-body-sm text-on-danger-surface" data-design-text-token="body-sm">INV-2026-041 • Organizer</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="font-title text-title-sm text-on-danger-surface tabular-nums" data-design-text-token="title-sm">₹1,25,000</p>
+                    <span class="font-label text-label-md text-on-danger-surface" data-design-text-token="label-md">12d overdue</span>
+                  </div>
+                </div>
+
+                <div class="p-3 rounded border border-border bg-warning-surface flex items-start justify-between gap-3">
+                  <div>
+                    <p class="font-title text-title-sm text-on-warning-surface" data-design-text-token="title-sm">Apex Energy Drinks (Sponsor)</p>
+                    <p class="text-body-sm text-on-warning-surface" data-design-text-token="body-sm">INV-2026-039 • Sponsor</p>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <p class="font-title text-title-sm text-on-warning-surface tabular-nums" data-design-text-token="title-sm">₹90,000</p>
+                    <span class="font-label text-label-md text-on-warning-surface" data-design-text-token="label-md">6d overdue</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-surface border border-border rounded-md p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Recent Payment Activity</h2>
+                <a href="../payments/PaymentManagement.html" class="font-label text-label-md text-accent hover:underline" data-design-text-token="label-md">Ledger →</a>
+              </div>
+              <ul class="divide-y divide-border">
+                <li class="py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Gujarat Chamber of Commerce</p>
+                    <p class="text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">12 Dec 2026 • Bank Transfer</p>
+                  </div>
+                  <span class="font-title text-title-sm text-success tabular-nums" data-design-text-token="title-sm">+₹2,60,000</span>
+                </li>
+                <li class="py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Patel Sports Ventures</p>
+                    <p class="text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">10 Dec 2026 • UPI</p>
+                  </div>
+                  <span class="font-title text-title-sm text-success tabular-nums" data-design-text-token="title-sm">+₹1,50,000</span>
+                </li>
+                <li class="py-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-title text-title-sm text-on-surface" data-design-text-token="title-sm">Metro Youth Sports</p>
+                    <p class="text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">06 Dec 2026 • Bank Transfer</p>
+                  </div>
+                  <span class="font-title text-title-sm text-success tabular-nums" data-design-text-token="title-sm">+₹1,75,000</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('app-sidebar');
+      const backdrop = document.getElementById('mobile-sidebar-backdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+  </script>
+
+
+</body></html>
