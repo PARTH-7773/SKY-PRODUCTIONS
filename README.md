@@ -1,4 +1,4 @@
-# SKY PRODUCTIONs
+# SKY PRODUCTIONS
 
 Sports Broadcasting Business Management System
 
@@ -15,59 +15,65 @@ reports.
 
 ## Business Modules
 
-  Module                   Purpose
-  ------------------------ --------------------------------------------
-  Dashboard                Business and project overview
-  Enquiries                Incoming organizer enquiries
-  Tournaments              Tournament and project management
-  Technical Requirements   Broadcasting service and resource planning
-  Equipment                Owned equipment and availability
-  Vendors & Team           Vendors, employees, and crew
-  Budgets                  Estimated project costs
-  Quotations               Negotiated prices and quotation revisions
-  Execution                Project delivery tracking
-  Expenses                 Actual project expenses
-  Invoices                 Organizer and sponsor billing
-  Payments                 Payment recording and allocation
-  Pending Payments         Outstanding invoices and follow-ups
-  Reports                  Operational and financial analytics
-  Settings                 Application configuration
+Module Purpose
+
+---
+
+Dashboard Business and project overview
+Enquiries Incoming organizer enquiries
+Tournaments Tournament and project management
+Technical Requirements Broadcasting service and resource planning
+Equipment Owned equipment and availability
+Vendors & Team Vendors, employees, and crew
+Budgets Estimated project costs
+Quotations Negotiated prices and quotation revisions
+Execution Project delivery tracking
+Expenses Actual project expenses
+Invoices Organizer and sponsor billing
+Payments Payment recording and allocation
+Pending Payments Outstanding invoices and follow-ups
+Reports Operational and financial analytics
+Settings Application configuration
 
 ## Technology Stack
 
 ### Current Frontend
 
-  Layer                 Technology
-  --------------------- -------------------------------------------------------
-  Framework             Next.js 15.5.29 (App Router, React Server Components)
-  UI Runtime            React 19.1.0, React DOM 19.1.0
-  Language              TypeScript 5 (strict mode)
-  Styling               Tailwind CSS 3.4.19
-  UI Components         shadcn/ui-style primitives, Radix UI, CVA
-  Icons                 Lucide React
-  Charts                Recharts 3
-  Tables                TanStack Table v8
-  Forms                 React Hook Form 7
-  Validation            Zod 3, `@hookform/resolvers`
-  Notifications         Sonner
-  Utilities             date-fns, clsx, tailwind-merge
-  Excel Utilities       xlsx
-  State / Persistence   React Context + localStorage (demo data only)
-  Fonts                 Inter + Red Hat Mono via Google Fonts
+Layer Technology
+
+---
+
+Framework Next.js 15.5.29 (App Router, React Server Components)
+UI Runtime React 19.1.0, React DOM 19.1.0
+Language TypeScript 5 (strict mode)
+Styling Tailwind CSS 3.4.19
+UI Components shadcn/ui-style primitives, Radix UI, CVA
+Icons Lucide React
+Charts Recharts 3
+Tables TanStack Table v8
+Forms React Hook Form 7
+Validation Zod 3, `@hookform/resolvers`
+Notifications Sonner
+Utilities date-fns, clsx, tailwind-merge
+Excel Utilities xlsx
+State / Persistence React Context + localStorage (demo data only)
+Fonts Inter + Red Hat Mono via Google Fonts
 
 ### Planned Backend
 
-  Layer               Technology
-  ------------------- ----------------------------------------
-  Runtime             Node.js
-  Language            TypeScript
-  Framework           NestJS
-  API                 REST
-  Database            PostgreSQL
-  ORM                 Prisma
-  Authentication      JWT with secure refresh-token handling
-  File Storage        AWS S3 or Cloudflare R2
-  API Documentation   Swagger / OpenAPI
+Layer Technology
+
+---
+
+Runtime Node.js
+Language TypeScript
+Framework NestJS
+API REST
+Database PostgreSQL
+ORM Prisma
+Authentication JWT with secure refresh-token handling
+File Storage AWS S3 or Cloudflare R2
+API Documentation Swagger / OpenAPI
 
 The backend stack above is planned, not represented as already
 implemented.
@@ -76,13 +82,13 @@ implemented.
 
 The current frontend does **not** use Zustand or Redux.
 
--   **React Context:** shared client-side application state.
--   **React `useState`:** local component state.
--   **localStorage:** demo data and suitable browser preferences.
--   **TanStack Query:** recommended for future API/server state
-    integration.
--   **React Hook Form:** form state and submission.
--   **Zod:** form validation.
+- **React Context:** shared client-side application state.
+- **React `useState`:** local component state.
+- **localStorage:** demo data and suitable browser preferences.
+- **TanStack Query:** recommended for future API/server state
+  integration.
+- **React Hook Form:** form state and submission.
+- **Zod:** form validation.
 
 Keep the existing React Context architecture. Do not introduce Zustand
 without a specific requirement. Once the NestJS backend is connected,
@@ -92,7 +98,7 @@ records.
 
 ## Intended Repository Architecture
 
-``` text
+```text
 sky-productions/
 ├── frontend/                 # Current Next.js application
 │   ├── public/
@@ -137,16 +143,16 @@ overwrite working files just to match this example.
 
 ### Prerequisites
 
--   Node.js version supported by the installed Next.js version
--   pnpm (if used by the repository)
--   Git
+- Node.js version supported by the installed Next.js version
+- pnpm (if used by the repository)
+- Git
 
 PostgreSQL and Prisma will also be required when backend development
 begins.
 
 ### Install frontend dependencies
 
-``` bash
+```bash
 cd frontend
 pnpm install
 ```
@@ -159,7 +165,7 @@ actual frontend directory.
 Create a local environment file using the repository's example file, if
 available:
 
-``` bash
+```bash
 cp .env.example .env.local
 ```
 
@@ -167,7 +173,7 @@ Do not commit secrets or credentials.
 
 ### Run the frontend
 
-``` bash
+```bash
 pnpm dev
 ```
 
@@ -176,7 +182,7 @@ Open the local URL printed in the terminal. Next.js commonly uses
 
 ### Build for production
 
-``` bash
+```bash
 pnpm build
 pnpm start
 ```
@@ -187,13 +193,13 @@ Run these commands from the frontend directory.
 
 Example frontend setting for future API integration:
 
-``` env
+```env
 NEXT_PUBLIC_API_URL=http://localhost:4000/api
 ```
 
 Example backend settings for when the backend is implemented:
 
-``` env
+```env
 PORT=4000
 DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/sky_productions
 JWT_ACCESS_SECRET=replace-with-a-secure-secret
@@ -207,30 +213,32 @@ backend secrets through `NEXT_PUBLIC_` variables.
 
 The actual commands depend on the scripts in `frontend/package.json`.
 
-  Command            Purpose
-  ------------------ --------------------------------------
-  `pnpm dev`         Start frontend development server
-  `pnpm build`       Create production build
-  `pnpm start`       Start production server
-  `pnpm lint`        Run lint checks, if configured
-  `pnpm typecheck`   Run TypeScript checks, if configured
+Command Purpose
+
+---
+
+`pnpm dev` Start frontend development server
+`pnpm build` Create production build
+`pnpm start` Start production server
+`pnpm lint` Run lint checks, if configured
+`pnpm typecheck` Run TypeScript checks, if configured
 
 ## Business and Financial Rules
 
 Keep these values separate:
 
--   **Estimated cost:** expected cost in the budget.
--   **Quotation amount:** negotiated customer price.
--   **Actual expenses:** costs incurred delivering the project.
--   **Invoice total:** amount billed to an organizer or sponsor.
--   **Received payments:** money actually received.
--   **Outstanding amount:** invoice balance after allocated payments.
--   **Actual project profit:** recognized revenue minus actual project
-    cost.
+- **Estimated cost:** expected cost in the budget.
+- **Quotation amount:** negotiated customer price.
+- **Actual expenses:** costs incurred delivering the project.
+- **Invoice total:** amount billed to an organizer or sponsor.
+- **Received payments:** money actually received.
+- **Outstanding amount:** invoice balance after allocated payments.
+- **Actual project profit:** recognized revenue minus actual project
+  cost.
 
 Core calculations:
 
-``` text
+```text
 Outstanding Amount = Invoice Total - Allocated Payments
 Actual Project Profit = Recognized Revenue - Actual Project Cost
 ```
@@ -240,15 +248,15 @@ Cash flow and project profitability are different measurements.
 
 Financial integrity requirements:
 
--   Store monetary values as integer paise, not floating-point values.
--   Support multiple invoices per tournament.
--   Support partial payments and installments.
--   Allow one payment to be allocated across multiple invoices.
--   Maintain payment allocation records.
--   Reverse or adjust posted payments instead of silently deleting
-    financial history.
--   Preserve quotation revisions and invoice correction history.
--   Keep organizer and sponsor billing distinguishable.
+- Store monetary values as integer paise, not floating-point values.
+- Support multiple invoices per tournament.
+- Support partial payments and installments.
+- Allow one payment to be allocated across multiple invoices.
+- Maintain payment allocation records.
+- Reverse or adjust posted payments instead of silently deleting
+  financial history.
+- Preserve quotation revisions and invoice correction history.
+- Keep organizer and sponsor billing distinguishable.
 
 ## Development Guidelines
 
@@ -268,41 +276,41 @@ Financial integrity requirements:
 
 ### Frontend
 
--   [x] Establish frontend technology stack.
--   [x] Establish React Context + localStorage demo-state approach.
--   [ ] Complete and verify all business module screens.
--   [ ] Test navigation, forms, responsive layouts, and interactions.
+- [x] Establish frontend technology stack.
+- [x] Establish React Context + localStorage demo-state approach.
+- [ ] Complete and verify all business module screens.
+- [ ] Test navigation, forms, responsive layouts, and interactions.
 
 ### Backend
 
--   [ ] Create NestJS application.
--   [ ] Configure PostgreSQL and Prisma.
--   [ ] Create migrations and seed data.
--   [ ] Implement authentication and authorization.
--   [ ] Implement business module APIs.
--   [ ] Add API validation, error handling, and Swagger documentation.
+- [ ] Create NestJS application.
+- [ ] Configure PostgreSQL and Prisma.
+- [ ] Create migrations and seed data.
+- [ ] Implement authentication and authorization.
+- [ ] Implement business module APIs.
+- [ ] Add API validation, error handling, and Swagger documentation.
 
 ### Integration and Release
 
--   [ ] Connect frontend to NestJS APIs.
--   [ ] Add TanStack Query for server state.
--   [ ] Implement Excel import/export.
--   [ ] Implement PDF generation.
--   [ ] Add automated and financial validation tests.
--   [ ] Configure deployment, backups, and monitoring.
+- [ ] Connect frontend to NestJS APIs.
+- [ ] Add TanStack Query for server state.
+- [ ] Implement Excel import/export.
+- [ ] Implement PDF generation.
+- [ ] Add automated and financial validation tests.
+- [ ] Configure deployment, backups, and monitoring.
 
 ## Project Information
 
--   **Product:** SKY PRODUCTIONs
--   **Application:** Sports Broadcasting Business Management System
--   **Current frontend directory:** `/frontend` (as identified in the
-    current project stack information)
--   **Current state management:** React Context + localStorage for demo
-    data
--   **Zustand:** Not currently used and not required
--   **Planned backend:** Node.js + NestJS + TypeScript
--   **Planned database:** PostgreSQL
--   **Currency:** Indian Rupee (INR, ₹)
+- **Product:** SKY PRODUCTIONs
+- **Application:** Sports Broadcasting Business Management System
+- **Current frontend directory:** `/frontend` (as identified in the
+  current project stack information)
+- **Current state management:** React Context + localStorage for demo
+  data
+- **Zustand:** Not currently used and not required
+- **Planned backend:** Node.js + NestJS + TypeScript
+- **Planned database:** PostgreSQL
+- **Currency:** Indian Rupee (INR, ₹)
 
 ## License
 

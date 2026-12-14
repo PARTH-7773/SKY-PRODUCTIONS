@@ -1,0 +1,1430 @@
+// SKY PRODUCTIONs — Prisma schema
+// Design reference: docs/database-design.md
+//
+// Conventions
+// - UUID primary keys (@db.Uuid).
+// - All money is BigInt PAISE. Never Float/Decimal for money.
+// - Quantities are Decimal(12,3); percentages are Decimal(5,2).
+// - Date-only columns use @db.Date; business date is Asia/Kolkata.
+// - Financial history is append-only: corrections use revisions/reversals.
+// - createdById/approvedById/uploadedById are audit scalars; relations are
+//   declared only where the link carries business meaning, to avoid dozens of
+//   duplicate back-relations on User.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // directUrl = env("DIRECT_URL") // enable once the owner supplies the direct URL
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum PartyCategory {
+  ORGANIZER
+  SPONSOR
+  VENDOR
+  OTHER
+}
+
+enum SportType {
+  CRICKET
+  BOX_CRICKET
+  PICKLEBALL
+  OTHER
+}
+
+enum EnquiryStatus {
+  NEW
+  CONTACTED
+  DISCUSSION
+  QUOTATION_PREPARATION
+  QUOTATION_SENT
+  NEGOTIATION
+  WON
+  LOST
+  CANCELLED
+}
+
+enum TournamentStatus {
+  DRAFT
+  QUOTATION
+  CONFIRMED
+  PLANNING
+  READY
+  IN_PROGRESS
+  COMPLETED
+  POSTPONED
+  CANCELLED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RequirementSource {
+  OWNED
+  RENTED
+  EXTERNAL
+}
+
+enum EquipmentOwnership {
+  COMPANY_OWNED
+  RENTED
+}
+
+enum EquipmentCondition {
+  GOOD
+  FAIR
+  MAINTENANCE
+  DAMAGED
+  RETIRED
+}
+
+enum AssignmentStatus {
+  PLANNED
+  ACTIVE
+  RETURNED
+  CANCELLED
+}
+
+enum TeamAvailability {
+  AVAILABLE
+  ON_SITE
+  ASSIGNED
+  LEAVE
+}
+
+enum BudgetStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  SUPERSEDED
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  NEGOTIATION
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+enum InvoiceDocumentType {
+  INVOICE
+  CREDIT_NOTE
+}
+
+enum ClientType {
+  ORGANIZER
+  SPONSOR
+  OTHER
+}
+
+enum ExpenseStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  POSTED
+  REVERSED
+}
+
+enum PaymentMethod {
+  BANK_TRANSFER
+  UPI
+  CASH
+  CHEQUE
+  OTHER
+}
+
+enum AllocationStatus {
+  ACTIVE
+  REVERSED
+}
+
+enum AdjustmentType {
+  REFUND
+  REVERSAL
+  BANK_CHARGE
+  WRITE_OFF
+}
+
+enum NotificationType {
+  ENQUIRY_FOLLOW_UP
+  QUOTATION_EXPIRY
+  INVOICE_DUE
+  PAYMENT_OVERDUE
+  TOURNAMENT_STATUS
+  SYSTEM
+}
+
+enum ExecutionStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum ExtraServiceStatus {
+  READY_TO_INVOICE
+  INVOICED
+  CANCELLED
+}
+
+// ---------------------------------------------------------------------------
+// Auth & users
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  email        String     @unique
+  passwordHash String
+  name         String
+  phone        String?
+  status       UserStatus @default(ACTIVE)
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+
+  roles               UserRole[]
+  refreshTokens       RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  auditLogs           AuditLog[]
+  notifications       Notification[]
+  attachments         Attachment[]
+
+  @@index([status])
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  description String?
+  group       String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  roles RolePermission[]
+
+  @@index([group])
+}
+
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String     @db.Uuid
+  permissionId String     @db.Uuid
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid()) @db.Uuid
+  userId       String    @db.Uuid
+  tokenHash    String    @unique
+  familyId     String    @db.Uuid
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?   @db.Uuid
+  ip           String?
+  userAgent    String?
+  createdAt    DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId, expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  requestId  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Parties & contacts
+// ---------------------------------------------------------------------------
+
+model Party {
+  id        String        @id @default(uuid()) @db.Uuid
+  name      String
+  category  PartyCategory
+  gstin     String?       @unique
+  pan       String?
+  email     String?
+  phone     String?
+  notes     String?
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  deletedAt DateTime?
+
+  contacts     PartyContact[]
+  addresses    PartyAddress[]
+  vendor       Vendor?
+  tournaments  Tournament[]        @relation("TournamentOrganizer")
+  sponsorships TournamentSponsor[]
+  quotations   Quotation[]
+  invoices     Invoice[]
+  payments     Payment[]
+  enquiries    Enquiry[]
+
+  @@index([name])
+  @@index([category])
+}
+
+model PartyContact {
+  id        String   @id @default(uuid()) @db.Uuid
+  partyId   String   @db.Uuid
+  name      String
+  role      String?
+  phone     String?
+  email     String?
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  party      Party        @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  primaryFor Tournament[] @relation("TournamentPrimaryContact")
+
+  @@index([partyId])
+}
+
+model PartyAddress {
+  id         String   @id @default(uuid()) @db.Uuid
+  partyId    String   @db.Uuid
+  label      String?
+  line1      String
+  line2      String?
+  city       String?
+  state      String?
+  postalCode String?
+  country    String   @default("India")
+  isBilling  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  party Party @relation(fields: [partyId], references: [id], onDelete: Cascade)
+
+  @@index([partyId])
+}
+
+// ---------------------------------------------------------------------------
+// Enquiries
+// ---------------------------------------------------------------------------
+
+model Enquiry {
+  id                    String        @id @default(uuid()) @db.Uuid
+  number                String        @unique
+  partyId               String?       @db.Uuid
+  tournamentName        String
+  contactName           String
+  phone                 String
+  email                 String?
+  sport                 SportType
+  city                  String?
+  eventStartDate        DateTime?     @db.Date
+  eventEndDate          DateTime?     @db.Date
+  expectedMatches       Int?
+  estimatedBudgetPaise  BigInt?
+  source                String?
+  description           String?
+  status                EnquiryStatus @default(NEW)
+  nextFollowUpAt        DateTime?
+  lostReason            String?
+  convertedTournamentId String?       @unique @db.Uuid
+  createdById           String?       @db.Uuid
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  party               Party?            @relation(fields: [partyId], references: [id], onDelete: SetNull)
+  convertedTournament Tournament?       @relation("EnquiryConversion", fields: [convertedTournamentId], references: [id], onDelete: SetNull)
+  notes               EnquiryNote[]
+  followUps           EnquiryFollowUp[]
+  services            EnquiryService[]
+
+  @@index([status, nextFollowUpAt])
+  @@index([sport])
+  @@index([partyId])
+}
+
+model EnquiryNote {
+  id        String   @id @default(uuid()) @db.Uuid
+  enquiryId String   @db.Uuid
+  body      String
+  authorId  String?  @db.Uuid
+  createdAt DateTime @default(now())
+
+  enquiry Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@index([enquiryId, createdAt])
+}
+
+model EnquiryFollowUp {
+  id          String    @id @default(uuid()) @db.Uuid
+  enquiryId   String    @db.Uuid
+  dueAt       DateTime
+  completedAt DateTime?
+  channel     String?
+  note        String?
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+
+  enquiry Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+
+  @@index([enquiryId])
+  @@index([dueAt, completedAt])
+}
+
+model EnquiryService {
+  id        String  @id @default(uuid()) @db.Uuid
+  enquiryId String  @db.Uuid
+  serviceId String? @db.Uuid
+  label     String
+
+  enquiry Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([enquiryId])
+}
+
+// ---------------------------------------------------------------------------
+// Tournaments
+// ---------------------------------------------------------------------------
+
+model Tournament {
+  id                  String           @id @default(uuid()) @db.Uuid
+  code                String           @unique
+  name                String
+  sport               SportType
+  organizerPartyId    String           @db.Uuid
+  primaryContactId    String?          @db.Uuid
+  status              TournamentStatus @default(DRAFT)
+  venue               String?
+  city                String?
+  startDate           DateTime?        @db.Date
+  endDate             DateTime?        @db.Date
+  matches             Int?
+  actualMatches       Int?
+  grounds             Int?
+  expectedAudience    Int?
+  format              String?
+  schedule            String?
+  specialInstructions String?
+  paymentTerms        String?
+  projectValuePaise   BigInt?
+  estimatedCostPaise  BigInt?
+  sourceEnquiryId     String?          @unique @db.Uuid
+  description         String?
+  createdById         String?          @db.Uuid
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  deletedAt           DateTime?
+
+  organizer            Party                 @relation("TournamentOrganizer", fields: [organizerPartyId], references: [id])
+  primaryContact       PartyContact?         @relation("TournamentPrimaryContact", fields: [primaryContactId], references: [id], onDelete: SetNull)
+  sourceEnquiry        Enquiry?              @relation("EnquiryConversion")
+  matchesList          TournamentMatch[]
+  sponsors             TournamentSponsor[]
+  contacts             TournamentContact[]
+  requirementPlan      RequirementPlan?
+  budget               Budget[]
+  quotations           Quotation[]
+  invoices             Invoice[]
+  payments             Payment[]
+  expenses             Expense[]
+  equipmentAssignments EquipmentAssignment[]
+  teamAssignments      TeamAssignment[]
+  resourceAssignments  ResourceAssignment[]
+  rentals              Rental[]
+  execution            ProjectExecution?
+  extraServices        ExtraService[]
+
+  @@index([status, startDate])
+  @@index([organizerPartyId])
+  @@index([sport])
+}
+
+model TournamentMatch {
+  id           String    @id @default(uuid()) @db.Uuid
+  tournamentId String    @db.Uuid
+  matchNo      Int
+  homeTeam     String?
+  awayTeam     String?
+  scheduledAt  DateTime?
+  venue        String?
+  status       String?
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@unique([tournamentId, matchNo])
+  @@index([tournamentId])
+}
+
+model TournamentSponsor {
+  id           String   @id @default(uuid()) @db.Uuid
+  tournamentId String   @db.Uuid
+  partyId      String   @db.Uuid
+  package      String?
+  amountPaise  BigInt?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  party      Party      @relation(fields: [partyId], references: [id])
+
+  @@unique([tournamentId, partyId])
+  @@index([partyId])
+}
+
+model TournamentContact {
+  id           String   @id @default(uuid()) @db.Uuid
+  tournamentId String   @db.Uuid
+  name         String
+  role         String?
+  phone        String?
+  email        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@index([tournamentId])
+}
+
+// ---------------------------------------------------------------------------
+// Services & requirements
+// ---------------------------------------------------------------------------
+
+model ServiceCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  services Service[]
+}
+
+model Service {
+  id               String   @id @default(uuid()) @db.Uuid
+  categoryId       String   @db.Uuid
+  code             String   @unique
+  name             String
+  description      String?
+  defaultUnit      String?
+  defaultRatePaise BigInt?
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  category         ServiceCategory   @relation(fields: [categoryId], references: [id])
+  enquiryServices  EnquiryService[]
+  requirementItems RequirementItem[]
+  vendorServices   VendorService[]
+
+  @@index([categoryId])
+}
+
+model RequirementPlan {
+  id           String         @id @default(uuid()) @db.Uuid
+  tournamentId String         @unique @db.Uuid
+  status       ApprovalStatus @default(PENDING)
+  version      Int            @default(1)
+  notes        String?
+  approvedById String?        @db.Uuid
+  approvedAt   DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  tournament Tournament            @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  items      RequirementItem[]
+  revisions  RequirementRevision[]
+}
+
+model RequirementItem {
+  id             String            @id @default(uuid()) @db.Uuid
+  planId         String            @db.Uuid
+  category       String
+  serviceId      String?           @db.Uuid
+  equipmentId    String?           @db.Uuid
+  item           String
+  specifications String?
+  qty            Decimal           @db.Decimal(12, 3)
+  unit           String?
+  unitCostPaise  BigInt?
+  source         RequirementSource @default(OWNED)
+  approval       ApprovalStatus    @default(PENDING)
+  notes          String?
+  sortOrder      Int               @default(0)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  plan      RequirementPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  service   Service?        @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+  equipment Equipment?      @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+
+  @@index([planId])
+}
+
+model RequirementRevision {
+  id          String   @id @default(uuid()) @db.Uuid
+  planId      String   @db.Uuid
+  version     Int
+  snapshot    Json
+  summary     String?
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  plan RequirementPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, version])
+}
+
+// ---------------------------------------------------------------------------
+// Equipment, assets, assignments, maintenance
+// ---------------------------------------------------------------------------
+
+model EquipmentCategory {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  equipment Equipment[]
+}
+
+model Equipment {
+  id                 String             @id @default(uuid()) @db.Uuid
+  code               String             @unique
+  name               String
+  categoryId         String             @db.Uuid
+  brand              String?
+  model              String?
+  ownership          EquipmentOwnership @default(COMPANY_OWNED)
+  totalQty           Int
+  purchasePricePaise BigInt?
+  purchasedOn        DateTime?          @db.Date
+  condition          EquipmentCondition @default(GOOD)
+  ratePerDayPaise    BigInt?
+  vendorId           String?            @db.Uuid
+  notes              String?
+  isActive           Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  deletedAt          DateTime?
+
+  category            EquipmentCategory      @relation(fields: [categoryId], references: [id])
+  vendor              Vendor?                @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  assets              EquipmentAsset[]
+  assignments         EquipmentAssignment[]
+  maintenance         EquipmentMaintenance[]
+  rentalItems         RentalItem[]
+  requirementItems    RequirementItem[]
+  resourceAssignments ResourceAssignment[]
+
+  @@index([categoryId])
+  @@index([ownership, condition])
+}
+
+model EquipmentAsset {
+  id           String             @id @default(uuid()) @db.Uuid
+  equipmentId  String             @db.Uuid
+  serialNumber String             @unique
+  condition    EquipmentCondition @default(GOOD)
+  status       AssignmentStatus   @default(PLANNED)
+  notes        String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  equipment   Equipment              @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  assignments EquipmentAssignment[]
+  maintenance EquipmentMaintenance[]
+
+  @@index([equipmentId])
+}
+
+model EquipmentAssignment {
+  id           String           @id @default(uuid()) @db.Uuid
+  equipmentId  String           @db.Uuid
+  assetId      String?          @db.Uuid
+  tournamentId String           @db.Uuid
+  quantity     Int              @default(1)
+  fromDate     DateTime         @db.Date
+  toDate       DateTime         @db.Date
+  status       AssignmentStatus @default(PLANNED)
+  returnedAt   DateTime?
+  notes        String?
+  createdById  String?          @db.Uuid
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  equipment  Equipment       @relation(fields: [equipmentId], references: [id])
+  asset      EquipmentAsset? @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  tournament Tournament      @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@index([equipmentId, fromDate, toDate])
+  @@index([tournamentId])
+  @@index([assetId])
+}
+
+model EquipmentMaintenance {
+  id          String             @id @default(uuid()) @db.Uuid
+  equipmentId String             @db.Uuid
+  assetId     String?            @db.Uuid
+  status      EquipmentCondition @default(MAINTENANCE)
+  startedAt   DateTime
+  completedAt DateTime?
+  description String?
+  costPaise   BigInt?
+  vendorId    String?            @db.Uuid
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  equipment Equipment       @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  asset     EquipmentAsset? @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  vendor    Vendor?         @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+
+  @@index([equipmentId, startedAt])
+}
+
+// ---------------------------------------------------------------------------
+// Rentals, vendors, employees, assignments
+// ---------------------------------------------------------------------------
+
+model Rental {
+  id                    String   @id @default(uuid()) @db.Uuid
+  code                  String   @unique
+  vendorId              String   @db.Uuid
+  tournamentId          String?  @db.Uuid
+  startDate             DateTime @db.Date
+  endDate               DateTime @db.Date
+  deliveryChargePaise   BigInt?
+  additionalChargePaise BigInt?
+  status                String?
+  notes                 String?
+  actualExpensePaise    BigInt?
+  createdById           String?  @db.Uuid
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  vendor     Vendor       @relation(fields: [vendorId], references: [id])
+  tournament Tournament?  @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  items      RentalItem[]
+
+  @@index([vendorId])
+  @@index([tournamentId])
+}
+
+model RentalItem {
+  id              String  @id @default(uuid()) @db.Uuid
+  rentalId        String  @db.Uuid
+  equipmentId     String? @db.Uuid
+  description     String
+  qty             Decimal @db.Decimal(12, 3)
+  ratePerDayPaise BigInt
+  days            Decimal @db.Decimal(12, 3)
+  lineTotalPaise  BigInt
+
+  rental    Rental     @relation(fields: [rentalId], references: [id], onDelete: Cascade)
+  equipment Equipment? @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+
+  @@index([rentalId])
+}
+
+model Vendor {
+  id              String   @id @default(uuid()) @db.Uuid
+  partyId         String   @unique @db.Uuid
+  category        String?
+  rateDescription String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  party       Party                  @relation(fields: [partyId], references: [id])
+  services    VendorService[]
+  rentals     Rental[]
+  equipment   Equipment[]
+  maintenance EquipmentMaintenance[]
+  expenses    Expense[]
+
+  @@index([isActive])
+}
+
+model VendorService {
+  id              String  @id @default(uuid()) @db.Uuid
+  vendorId        String  @db.Uuid
+  serviceId       String  @db.Uuid
+  rateDescription String?
+
+  vendor  Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([vendorId, serviceId])
+}
+
+model Employee {
+  id             String           @id @default(uuid()) @db.Uuid
+  code           String           @unique
+  name           String
+  phone          String?
+  email          String?
+  role           String?
+  skill          String?
+  dailyRatePaise BigInt?
+  availability   TeamAvailability @default(AVAILABLE)
+  isActive       Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+
+  teamAssignments     TeamAssignment[]
+  resourceAssignments ResourceAssignment[]
+  expenses            Expense[]
+
+  @@index([availability])
+}
+
+model TeamAssignment {
+  id             String   @id @default(uuid()) @db.Uuid
+  employeeId     String   @db.Uuid
+  tournamentId   String   @db.Uuid
+  role           String?
+  startDate      DateTime @db.Date
+  endDate        DateTime @db.Date
+  dailyRatePaise BigInt?
+  payablePaise   BigInt?
+  paymentStatus  String?
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  employee   Employee   @relation(fields: [employeeId], references: [id])
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, startDate, endDate])
+  @@index([tournamentId])
+}
+
+model ResourceAssignment {
+  id           String   @id @default(uuid()) @db.Uuid
+  tournamentId String   @db.Uuid
+  equipmentId  String?  @db.Uuid
+  employeeId   String?  @db.Uuid
+  type         String
+  quantity     Int      @default(1)
+  fromDate     DateTime @db.Date
+  toDate       DateTime @db.Date
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  equipment  Equipment? @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  employee   Employee?  @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+
+  @@index([tournamentId])
+}
+
+// ---------------------------------------------------------------------------
+// Budgets & quotations
+// ---------------------------------------------------------------------------
+
+model Budget {
+  id                   String       @id @default(uuid()) @db.Uuid
+  tournamentId         String       @db.Uuid
+  version              Int          @default(1)
+  status               BudgetStatus @default(DRAFT)
+  negotiatedPricePaise BigInt?
+  notes                String?
+  approvedById         String?      @db.Uuid
+  approvedAt           DateTime?
+  createdById          String?      @db.Uuid
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  tournament Tournament       @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  items      BudgetItem[]
+  revisions  BudgetRevision[]
+
+  @@unique([tournamentId, version])
+  @@index([tournamentId, status])
+}
+
+model BudgetItem {
+  id            String   @id @default(uuid()) @db.Uuid
+  budgetId      String   @db.Uuid
+  category      String
+  description   String
+  qty           Decimal  @db.Decimal(12, 3)
+  unit          String?
+  unitCostPaise BigInt
+  vendorId      String?  @db.Uuid
+  notes         String?
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@index([budgetId])
+}
+
+model BudgetRevision {
+  id          String   @id @default(uuid()) @db.Uuid
+  budgetId    String   @db.Uuid
+  version     Int
+  snapshot    Json
+  summary     String?
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  budget Budget @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+
+  @@unique([budgetId, version])
+}
+
+model Quotation {
+  id             String          @id @default(uuid()) @db.Uuid
+  number         String          @unique
+  tournamentId   String          @db.Uuid
+  clientPartyId  String?         @db.Uuid
+  clientName     String
+  status         QuotationStatus @default(DRAFT)
+  currentVersion Int             @default(1)
+  createdById    String?         @db.Uuid
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  tournament Tournament          @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  client     Party?              @relation(fields: [clientPartyId], references: [id], onDelete: SetNull)
+  revisions  QuotationRevision[]
+
+  @@index([tournamentId])
+  @@index([status])
+}
+
+model QuotationRevision {
+  id             String          @id @default(uuid()) @db.Uuid
+  quotationId    String          @db.Uuid
+  version        Int
+  date           DateTime        @db.Date
+  validUntil     DateTime?       @db.Date
+  discountPaise  BigInt          @default(0)
+  taxPercent     Decimal         @default(0) @db.Decimal(5, 2)
+  subtotalPaise  BigInt
+  taxAmountPaise BigInt          @default(0)
+  totalPaise     BigInt
+  terms          String?
+  notes          String?
+  status         QuotationStatus @default(DRAFT)
+  createdById    String?         @db.Uuid
+  createdAt      DateTime        @default(now())
+
+  quotation Quotation       @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  items     QuotationItem[]
+
+  @@unique([quotationId, version])
+}
+
+model QuotationItem {
+  id             String  @id @default(uuid()) @db.Uuid
+  revisionId     String  @db.Uuid
+  description    String
+  qty            Decimal @db.Decimal(12, 3)
+  ratePaise      BigInt
+  lineTotalPaise BigInt
+  sortOrder      Int     @default(0)
+
+  revision QuotationRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId])
+}
+
+// ---------------------------------------------------------------------------
+// Execution
+// ---------------------------------------------------------------------------
+
+model ProjectExecution {
+  id           String          @id @default(uuid()) @db.Uuid
+  tournamentId String          @unique @db.Uuid
+  status       ExecutionStatus @default(PLANNED)
+  plannedStart DateTime?       @db.Date
+  plannedEnd   DateTime?       @db.Date
+  actualStart  DateTime?       @db.Date
+  actualEnd    DateTime?       @db.Date
+  notes        String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  tournament Tournament          @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tasks      ExecutionTask[]
+  updates    ExecutionUpdate[]
+  resources  ExecutionResource[]
+}
+
+model ExecutionTask {
+  id          String    @id @default(uuid()) @db.Uuid
+  executionId String    @db.Uuid
+  phase       String
+  label       String
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  sortOrder   Int       @default(0)
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  execution ProjectExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId])
+}
+
+model ExecutionUpdate {
+  id          String   @id @default(uuid()) @db.Uuid
+  executionId String   @db.Uuid
+  body        String
+  authorId    String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  execution ProjectExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId, createdAt])
+}
+
+model ExecutionResource {
+  id          String  @id @default(uuid()) @db.Uuid
+  executionId String  @db.Uuid
+  type        String
+  equipmentId String? @db.Uuid
+  employeeId  String? @db.Uuid
+  quantity    Int     @default(1)
+  notes       String?
+
+  execution ProjectExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+
+  @@index([executionId])
+}
+
+model ExtraService {
+  id           String             @id @default(uuid()) @db.Uuid
+  tournamentId String             @db.Uuid
+  description  String
+  amountPaise  BigInt
+  requestedBy  String?
+  status       ExtraServiceStatus @default(READY_TO_INVOICE)
+  invoiceId    String?            @db.Uuid
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  invoice    Invoice?   @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([tournamentId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Expenses
+// ---------------------------------------------------------------------------
+
+model ExpenseCategory {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  expenses Expense[]
+}
+
+model Expense {
+  id            String        @id @default(uuid()) @db.Uuid
+  code          String        @unique
+  tournamentId  String        @db.Uuid
+  categoryId    String        @db.Uuid
+  vendorId      String?       @db.Uuid
+  employeeId    String?       @db.Uuid
+  description   String
+  expenseDate   DateTime      @db.Date
+  amountPaise   BigInt
+  paymentMethod PaymentMethod @default(BANK_TRANSFER)
+  reference     String?
+  notes         String?
+  status        ExpenseStatus @default(DRAFT)
+  approvedById  String?       @db.Uuid
+  approvedAt    DateTime?
+  createdById   String?       @db.Uuid
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  tournament  Tournament          @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  category    ExpenseCategory     @relation(fields: [categoryId], references: [id])
+  vendor      Vendor?             @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  employee    Employee?           @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  attachments ExpenseAttachment[]
+
+  @@index([tournamentId, expenseDate])
+  @@index([status])
+  @@index([categoryId])
+}
+
+// ---------------------------------------------------------------------------
+// Invoices, payments, allocations
+// ---------------------------------------------------------------------------
+
+model Invoice {
+  id              String              @id @default(uuid()) @db.Uuid
+  number          String              @unique
+  documentType    InvoiceDocumentType @default(INVOICE)
+  parentInvoiceId String?             @db.Uuid
+  tournamentId    String              @db.Uuid
+  partyId         String              @db.Uuid
+  partyType       ClientType
+  invoiceDate     DateTime            @db.Date
+  dueDate         DateTime            @db.Date
+  status          InvoiceStatus       @default(DRAFT)
+  subtotalPaise   BigInt
+  discountPaise   BigInt              @default(0)
+  taxPercent      Decimal             @default(0) @db.Decimal(5, 2)
+  taxAmountPaise  BigInt              @default(0)
+  totalPaise      BigInt
+  notes           String?
+  issuedAt        DateTime?
+  cancelledAt     DateTime?
+  cancelReason    String?
+  createdById     String?             @db.Uuid
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  parentInvoice       Invoice?             @relation("InvoiceCreditNotes", fields: [parentInvoiceId], references: [id])
+  creditNotes         Invoice[]            @relation("InvoiceCreditNotes")
+  tournament          Tournament           @relation(fields: [tournamentId], references: [id])
+  party               Party                @relation(fields: [partyId], references: [id])
+  items               InvoiceItem[]
+  revisions           InvoiceRevision[]
+  followUps           InvoiceFollowUp[]
+  allocations         PaymentAllocation[]
+  receivableFollowUps ReceivableFollowUp[]
+  extraServices       ExtraService[]
+
+  @@index([status, dueDate])
+  @@index([tournamentId])
+  @@index([partyId])
+  @@index([invoiceDate])
+}
+
+model InvoiceItem {
+  id             String   @id @default(uuid()) @db.Uuid
+  invoiceId      String   @db.Uuid
+  description    String
+  qty            Decimal  @db.Decimal(12, 3)
+  unit           String?
+  ratePaise      BigInt
+  taxRate        Decimal? @db.Decimal(5, 2)
+  lineTotalPaise BigInt
+  sortOrder      Int      @default(0)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model InvoiceRevision {
+  id          String   @id @default(uuid()) @db.Uuid
+  invoiceId   String   @db.Uuid
+  version     Int
+  snapshot    Json
+  reason      String?
+  createdById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@unique([invoiceId, version])
+}
+
+model InvoiceFollowUp {
+  id          String    @id @default(uuid()) @db.Uuid
+  invoiceId   String    @db.Uuid
+  note        String
+  dueAt       DateTime?
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId, createdAt])
+}
+
+model Payment {
+  id           String        @id @default(uuid()) @db.Uuid
+  code         String        @unique
+  partyId      String        @db.Uuid
+  tournamentId String?       @db.Uuid
+  date         DateTime      @db.Date
+  method       PaymentMethod
+  reference    String?
+  amountPaise  BigInt
+  notes        String?
+  status       PaymentStatus @default(POSTED)
+  reversedAt   DateTime?
+  reversalOfId String?       @unique @db.Uuid
+  createdById  String?       @db.Uuid
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  party       Party               @relation(fields: [partyId], references: [id])
+  tournament  Tournament?         @relation(fields: [tournamentId], references: [id], onDelete: SetNull)
+  reversalOf  Payment?            @relation("PaymentReversal", fields: [reversalOfId], references: [id])
+  reversal    Payment?            @relation("PaymentReversal")
+  allocations PaymentAllocation[]
+  adjustments PaymentAdjustment[]
+
+  @@index([date])
+  @@index([partyId])
+  @@index([tournamentId])
+  @@index([status])
+}
+
+model PaymentAllocation {
+  id          String           @id @default(uuid()) @db.Uuid
+  paymentId   String           @db.Uuid
+  invoiceId   String           @db.Uuid
+  amountPaise BigInt
+  status      AllocationStatus @default(ACTIVE)
+  reversedAt  DateTime?
+  createdById String?          @db.Uuid
+  createdAt   DateTime         @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@index([paymentId])
+  @@index([invoiceId, status])
+}
+
+model PaymentAdjustment {
+  id          String         @id @default(uuid()) @db.Uuid
+  paymentId   String         @db.Uuid
+  type        AdjustmentType
+  amountPaise BigInt
+  reason      String?
+  createdById String?        @db.Uuid
+  createdAt   DateTime       @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+}
+
+model ReceivableFollowUp {
+  id          String    @id @default(uuid()) @db.Uuid
+  invoiceId   String    @db.Uuid
+  note        String
+  dueAt       DateTime?
+  completedAt DateTime?
+  createdById String?   @db.Uuid
+  createdAt   DateTime  @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+// ---------------------------------------------------------------------------
+// Settings, numbering, notifications, attachments
+// ---------------------------------------------------------------------------
+
+model CompanySettings {
+  id                  String   @id @default("default") @db.Uuid
+  companyName         String
+  legalName           String?
+  contactPerson       String?
+  email               String?
+  phone               String?
+  gstin               String?
+  pan                 String?
+  address             String?
+  currency            String   @default("INR")
+  dateFormat          String   @default("dd MMM yyyy")
+  invoiceTerms        String?
+  quotationTerms      String?
+  bankDetails         Json?
+  logoAttachmentId    String?  @db.Uuid
+  reminderDays        Int      @default(7)
+  notifyOverdue       Boolean  @default(true)
+  notifyNewEnquiries  Boolean  @default(true)
+  notifyPaymentPosted Boolean  @default(true)
+  taxEnabled          Boolean  @default(false)
+  defaultTaxPercent   Decimal  @default(0) @db.Decimal(5, 2)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model TaxRate {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  percent   Decimal  @db.Decimal(5, 2)
+  isDefault Boolean  @default(false)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model DocumentSequence {
+  id            String   @id @default(uuid()) @db.Uuid
+  type          String
+  financialYear String
+  prefix        String
+  nextNumber    Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([type, financialYear])
+}
+
+model Notification {
+  id         String           @id @default(uuid()) @db.Uuid
+  userId     String           @db.Uuid
+  type       NotificationType
+  title      String
+  body       String?
+  entityType String?
+  entityId   String?
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([createdAt])
+}
+
+model Attachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  entityType   String
+  entityId     String
+  fileName     String
+  mimeType     String
+  sizeBytes    BigInt
+  storageKey   String
+  uploadedById String?  @db.Uuid
+  createdAt    DateTime @default(now())
+
+  uploadedBy User?               @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  expenses   ExpenseAttachment[]
+
+  @@index([entityType, entityId])
+}
+
+model ExpenseAttachment {
+  expenseId    String @db.Uuid
+  attachmentId String @db.Uuid
+
+  expense    Expense    @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  attachment Attachment @relation(fields: [attachmentId], references: [id], onDelete: Cascade)
+
+  @@id([expenseId, attachmentId])
+  @@index([attachmentId])
+}
+
+model IdempotencyKey {
+  id          String   @id @default(uuid()) @db.Uuid
+  key         String   @unique
+  userId      String?  @db.Uuid
+  endpoint    String
+  requestHash String
+  statusCode  Int
+  response    Json
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([expiresAt])
+}
