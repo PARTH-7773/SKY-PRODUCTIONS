@@ -1,0 +1,17 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "..",
+  "testEnvironment": "node",
+  "testRegex": ".e2e-spec.ts$",
+  "extensionsToTreatAsEsm": [".ts"],
+  "moduleNameMapper": {
+    "^@prisma/client$": "<rootDir>/node_modules/@prisma/client/default.js",
+    "^rxjs$": "<rootDir>/node_modules/rxjs/dist/cjs/index.js",
+    "^rxjs/operators$": "<rootDir>/node_modules/rxjs/dist/cjs/operators/index.js"
+  },
+  "transform": {
+    "^.+\\.(t|j)s$": ["ts-jest", { "tsconfig": "tsconfig.spec.json", "useESM": true }]
+  },
+  "setupFiles": ["<rootDir>/test/setup-env.ts"],
+  "testTimeout": 30000
+}
