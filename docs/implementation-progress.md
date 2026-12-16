@@ -1,8 +1,16 @@
 # SKY PRODUCTIONs — Implementation Progress
 
-**Last updated:** 14 Dec 2026
+**Last updated:** 16 Dec 2026
 **Current phase:** Phase 2 — backend foundation (code complete, DB blocked)
 **Backend status:** NestJS + Prisma scaffolded and building; **no migration or seed has run**
+
+> **Repository layout change (15–16 Dec 2026):** the project now lives under `app/`
+> (`app/frontend`, `app/backend`, `app/docs`). After the move, pnpm's `node_modules` junctions
+> still pointed at the old `SKY/backend` path, which broke `nest build` with
+> `Cannot find module ...app\backend\node_modules\@nestjs\cli\bin\nest.js`. Fixed by deleting
+> `app/backend/node_modules` and re-running `corepack pnpm install --frozen-lockfile`; no
+> dependency or lockfile changes. Paths in older docs may still say `backend/` — read them as
+> `app/backend/`.
 
 ---
 
@@ -46,7 +54,8 @@ Legend: ✅ done · ⏳ in progress · ⬜ not started · ⛔ blocked
 - Money is rupees/number on the client; backend uses integer paise.
 - No TanStack Query, no auth enforcement, no real PDF/Excel, no expenses screen.
 - `README.md` mentions `xlsx` but it is not installed.
-- `frontend/` and `backend/` layout retained (no `apps/` move).
+- Layout is `app/frontend` + `app/backend` (single `app/` container; not the `apps/web`+`apps/api`
+  monorepo convention).
 
 ---
 
@@ -204,9 +213,10 @@ claimed as verified**.
 ## Resume instructions
 
 1. Read this file and the referenced docs.
-2. Inspect `backend/` and `frontend/`; check `git status`.
-3. Check whether `.env` now has a valid database name, `DIRECT_URL`, JWT secrets and admin seed
-   variables (without printing values).
-4. Resolve B-1/B-2, then run `pnpm prisma:migrate -- --name init` and `pnpm prisma:seed`.
+2. Inspect `app/backend/` and `app/frontend/`; check `git status`.
+3. Check whether `app/backend/.env` now has a valid database name, `DIRECT_URL`, JWT secrets and
+   admin seed variables (without printing values).
+4. Resolve B-1/B-2, then run `corepack pnpm prisma:migrate -- --name init` and
+   `corepack pnpm prisma:seed` from `app/backend`.
 5. Continue with Phase 3 (auth), then modules in order.
 6. Update this file after every completed module and every test run.
