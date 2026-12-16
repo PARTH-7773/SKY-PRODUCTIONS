@@ -327,18 +327,18 @@ Financial integrity requirements:
 
 ### Frontend
 
-- [x] Establish frontend technology stack.
-- [x] Establish React Context + localStorage demo-state approach.
+- [ ] Establish frontend technology stack.
+- [ ] Establish React Context + localStorage demo-state approach.
 - [ ] Complete and verify all business module screens.
 - [ ] Test navigation, forms, responsive layouts, and interactions.
 
 ### Backend
 
-- [x] Create NestJS application.
-- [x] Configure Prisma schema and environment validation.
-- [x] Add API envelopes, error handling, validation, request IDs, rate limiting.
-- [x] Add health checks and Swagger documentation.
-- [x] Add money utilities and initial unit/e2e tests.
+- [ ] Create NestJS application.
+- [ ] Configure Prisma schema and environment validation.
+- [ ] Add API envelopes, error handling, validation, request IDs, rate limiting.
+- [ ] Add health checks and Swagger documentation.
+- [ ] Add money utilities and initial unit/e2e tests.
 - [ ] Create migrations and seed data (blocked: database target).
 - [ ] Implement authentication and authorization.
 - [ ] Implement business module APIs.
